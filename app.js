@@ -113,7 +113,7 @@ budget(){
   return card('',`<div class="nav-period"><button class="btn" data-act="bm" data-n="-1" aria-label="Предыдущий месяц">←</button><b>${monthName(m)}</b><button class="btn" data-act="bm" data-n="1" aria-label="Следующий месяц">→</button></div>${warn}
     ${b.total?meter('Общий бюджет',spent,b.total):empty('Общий бюджет на этот месяц не задан.')}
     ${limits.map(([c,l])=>meter(catName(c),by.get(c)||0,l)).join('')}`,'wide')
-  +card('Настроить лимиты',`<form id="budgetForm" class="form"><label>Бюджет на месяц, €<input name="total" inputmode="decimal" value="${money(b.total)}"></label>${cats().map(c=>`<label>${esc(c.name)}<input name="c_${esc(c.id)}" inputmode="decimal" placeholder="без лимита" value="${money(b.cats?.[c.id])}"></label>`).join('')}<button class="btn primary">Сохранить бюджет</button><small>Действует с этого месяца и переносится на следующие, пока ты его не изменишь.</small></form>`)
+  +card('Настроить лимиты',`<form id="budgetForm" class="form"><label>Бюджет на месяц, ₽<input name="total" inputmode="decimal" value="${money(b.total)}"></label>${cats().map(c=>`<label>${esc(c.name)}<input name="c_${esc(c.id)}" inputmode="decimal" placeholder="без лимита" value="${money(b.cats?.[c.id])}"></label>`).join('')}<button class="btn primary">Сохранить бюджет</button><small>Действует с этого месяца и переносится на следующие, пока ты его не изменишь.</small></form>`)
   +card('История соблюдения',months.length?`<div class="scroll"><table><tr><th>Месяц</th><th>Бюджет</th><th>Расходы</th><th>%</th><th>Итог</th></tr>${months.map(x=>{const t=C.budgetFor(S.settings.budgets,x).total, v=C.sum(C.ofType(C.inRange(S.ops,x+'-01',C.monthEnd(x)),'expense'));return `<tr><td>${monthName(x)}</td><td>${f(t)}</td><td>${f(v)}</td><td>${C.pct(v,t)}</td><td class="${v>t?'expense':'income'}">${v>t?'превышен':x===C.month(now)?'идёт':'соблюдён'}</td></tr>`}).join('')}</table></div>`:empty('История появится после того, как будет задан бюджет.'));
 },
 analytics(){
@@ -149,7 +149,7 @@ reports(){
 },
 settings(){
   const st=S.settings.start, lb=S.settings.lastBackup;
-  return card('Начальный остаток',`<form id="startForm" class="form"><label>Сколько денег было, €<input name="cents" inputmode="decimal" required value="${st?money(st.cents,true):''}"></label><label>На начало дня<input name="date" type="date" required value="${st?st.date:C.today()}" max="${C.today()}"></label><button class="btn primary">Сохранить остаток</button><small>Баланс = этот остаток + доходы − расходы начиная с этой даты. Более ранние операции видны в аналитике, но баланс не меняют.</small></form>`)
+  return card('Начальный остаток',`<form id="startForm" class="form"><label>Сколько денег было, ₽<input name="cents" inputmode="decimal" required value="${st?money(st.cents,true):''}"></label><label>На начало дня<input name="date" type="date" required value="${st?st.date:C.today()}" max="${C.today()}"></label><button class="btn primary">Сохранить остаток</button><small>Баланс = этот остаток + доходы − расходы начиная с этой даты. Более ранние операции видны в аналитике, но баланс не меняют.</small></form>`)
   +card('Категории расходов',`<div class="catlist">${cats().map(c=>`<label class="check"><input type="checkbox" data-optional="${esc(c.id)}" ${c.optional?'checked':''}>${esc(c.name)}</label>`).join('')}</div><small>Отмеченные категории считаются необязательными расходами.</small><form id="catForm" class="row"><input name="name" maxlength="40" required placeholder="Новая категория" aria-label="Новая категория"><button class="btn">Добавить</button></form>`)
   +card('Резервная копия',`<p>${lb?'Последняя копия: '+dateName(lb):'Копия ещё не скачивалась.'}</p>${downloads?'<button class="btn primary" data-act="backup">Скачать копию</button><button class="btn" data-act="csvall">Все операции в CSV</button>':'<p class="empty">Скачивание файлов в этом окне недоступно.</p>'}<label class="file">Восстановить из файла<input type="file" id="restore" accept=".json,application/json"></label>`)
   +card('Синхронизация',window.Sync?Sync.card():'')
@@ -198,7 +198,7 @@ function opForm(type, op){
   const stores=[...new Set(S.ops.map(o=>o.store).filter(Boolean))].slice(0,100);
   open(`<form id="opForm" class="form" novalidate><h2>${isNew?(type==='income'?'Новый доход':'Новый расход'):'Изменить операцию'}</h2>
   ${field(type==='income'?'Источник дохода':'Что купил',`<input name="name" maxlength="120" value="${esc(op?.name)}">`)}
-  ${field('Сумма, €',`<input name="sum" inputmode="decimal" value="${money(op?.cents)}">`)}
+  ${field('Сумма, ₽',`<input name="sum" inputmode="decimal" value="${money(op?.cents)}">`)}
   ${field('Дата',`<input name="date" type="date" max="${C.today()}" value="${op?.date||C.today()}">`)}
   ${field('Категория',`<select name="cat">${opts(list.map(c=>[c.id,c.name]),op?.cat||list[0].id)}</select>`)}
   ${type==='expense'?field('Магазин или место',`<input name="store" list="stores" maxlength="120" value="${esc(op?.store)}"><datalist id="stores">${stores.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`)+field('Способ оплаты',`<select name="pay">${opts(PAY.map(p=>[p,p]),op?.pay||PAY[0])}</select>`):''}
@@ -229,7 +229,7 @@ function confirmBox(text,label,fn){
 }
 function recForm(){
   const id=uid();
-  open(`<form id="recForm" class="form" novalidate><h2>Регулярный доход</h2>${field('Источник','<input name="name" maxlength="120">')}${field('Сумма, €','<input name="sum" inputmode="decimal">')}${field('Категория',`<select name="cat">${opts(C.INC_CATS.map(c=>[c.id,c.name]),'salary')}</select>`)}${field('День месяца','<input name="day" type="number" min="1" max="31" value="1">')}${field('Начиная с даты',`<input name="from" type="date" value="${C.today()}">`)}<p class="err" role="alert"></p><div class="row"><button class="btn primary">Сохранить</button><button type="button" class="btn" data-act="close">Отмена</button></div></form>`);
+  open(`<form id="recForm" class="form" novalidate><h2>Регулярный доход</h2>${field('Источник','<input name="name" maxlength="120">')}${field('Сумма, ₽','<input name="sum" inputmode="decimal">')}${field('Категория',`<select name="cat">${opts(C.INC_CATS.map(c=>[c.id,c.name]),'salary')}</select>`)}${field('День месяца','<input name="day" type="number" min="1" max="31" value="1">')}${field('Начиная с даты',`<input name="from" type="date" value="${C.today()}">`)}<p class="err" role="alert"></p><div class="row"><button class="btn primary">Сохранить</button><button type="button" class="btn" data-act="close">Отмена</button></div></form>`);
   $('#recForm').onsubmit=e=>{e.preventDefault(); const v=Object.fromEntries(new FormData(e.target)), cents=C.parseMoney(v.sum), day=+v.day;
     if(!v.name.trim()||cents===null||!Number.isInteger(day)||day<1||day>31||!C.validDate(v.from)) return e.target.querySelector('.err').textContent='Проверь название, сумму, день (1–31) и дату.';
     act(()=>Store.saveSettings(s=>{if(!s.recurring.some(r=>r.id===id)) s.recurring.push({id,name:v.name.trim(),cents,cat:v.cat,day,from:v.from,active:true,skipped:[]});}),'Сохранено').then(ok=>ok&&close());

@@ -23,14 +23,14 @@ const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(toD(s)) && iso(to
 
 /* "1 234,5" -> 123450; некорректное -> null. Без плавающей арифметики. */
 function parseMoney(str, {negative=false, zero=false}={}) {
-  const t = String(str).replace(/[\s\u00a0€]/g,'').replace(',', '.');
+  const t = String(str).replace(/[\s\u00a0€₽]/g,'').replace(',', '.');
   const m = /^(-)?(\d{1,9})(?:\.(\d{1,2}))?$/.exec(t);
   if (!m || (m[1] && !negative)) return null;
   const c = (+m[2])*100 + +((m[3]||'').padEnd(2,'0'));
   if (c===0 && !zero) return null;
   return m[1] ? -c : c;
 }
-const fmt = c => new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR'}).format(c/100);
+const fmt = c => new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB'}).format(c/100);
 const sum = a => a.reduce((s,o)=>s+o.cents,0);
 const inRange = (ops,a,b) => ops.filter(o=>o.date>=a && o.date<=b);
 const ofType = (ops,t) => ops.filter(o=>o.type===t);
@@ -99,7 +99,7 @@ function insights(ops, from, to, kind, cats, now) {
     const ps = sum(prev), d = s.expense-ps;
     out.push(d===0 ? `Расходы не изменились по сравнению ${label}.` : `Расходы ${d>0?'выросли':'снизились'} на ${fmt(Math.abs(d))} (${pct(Math.abs(d),ps)}%) по сравнению ${label}.`);
     const before = new Map(groupSum(prev,o=>o.cat));
-    byCat.map(([c,v])=>[c,v,before.get(c)||0]).filter(([,v,b])=>b>0 && v-b>=1000 && v>=b*1.2)
+    byCat.map(([c,v])=>[c,v,before.get(c)||0]).filter(([,v,b])=>b>0 && v-b>=50000 && v>=b*1.2)
       .sort((a,b)=>(b[1]-b[2])-(a[1]-a[2])).slice(0,3)
       .forEach(([c,v,b])=>out.push(`Расходы в категории «${name(c)}» увеличились: ${fmt(b)} → ${fmt(v)}.`));
   }
@@ -107,11 +107,11 @@ function insights(ops, from, to, kind, cats, now) {
     const sorted=[...s.exp].sort((a,b)=>b.cents-a.cents), n=Math.max(1,Math.min(3,Math.floor(s.exp.length*0.25)));
     const top=sum(sorted.slice(0,n));
     if (top>=s.expense*0.5) out.push(`Основная часть расходов приходится на несколько крупных покупок: самые дорогие (${n}) дают ${pct(top,s.expense)}% суммы.`);
-    const small=s.exp.filter(o=>o.cents<1500);
+    const small=s.exp.filter(o=>o.cents<50000);
     if (small.length>=5) {
       const m=new Map(); small.forEach(o=>m.set(o.cat,(m.get(o.cat)||0)+1));
       const [c,n2]=[...m].sort((a,b)=>b[1]-a[1])[0];
-      if (n2>=5 && n2>=small.length*0.4) out.push(`Небольшие покупки (до 15 €) чаще всего в категории «${name(c)}»: ${n2} из ${small.length}.`);
+      if (n2>=5 && n2>=small.length*0.4) out.push(`Небольшие покупки (до 500 ₽) чаще всего в категории «${name(c)}»: ${n2} из ${small.length}.`);
     }
   }
   if (s.exp.length>=5) {
@@ -147,7 +147,7 @@ function pending(recurring, ops, now) {
 function csv(ops, cats) {
   const cell = v => { let s=String(v??''); if (/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
   const num = c => (c/100).toFixed(2).replace('.',',');
-  const rows=[['Дата','Тип','Название','Сумма, EUR','Категория','Магазин','Способ оплаты','Комментарий']];
+  const rows=[['Дата','Тип','Название','Сумма, RUB','Категория','Магазин','Способ оплаты','Комментарий']];
   [...ops].sort((a,b)=>a.date<b.date?-1:1).forEach(o=>rows.push([o.date,o.type==='income'?'Доход':'Расход',o.name,null,(cats.find(c=>c.id===o.cat)||{}).name||'',o.store||'',o.pay||'',o.note||'',o.cents]));
   return '\ufeff'+rows.map((r,i)=>r.slice(0,8).map((v,j)=>i&&j===3?num(r[8]):cell(v)).join(';')).join('\r\n');
 }
