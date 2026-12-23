@@ -1,0 +1,17 @@
+const test=require('node:test'), a=require('node:assert');
+require('./calc.js'); const C=globalThis.Calc;
+const e=(id,date,cents,cat='food',name='Хлеб')=>({id,type:'expense',date,cents,cat,name});
+const i=(id,date,cents)=>({id,type:'income',date,cents,cat:'salary',name:'Зарплата'});
+test('разбор денег',()=>{a.equal(C.parseMoney('12,5'),1250);a.equal(C.parseMoney('1 234.05 €'),123405);a.equal(C.parseMoney('0,29'),29);
+  for(const x of ['','0','-5','1,234','abc','1e5']) a.equal(C.parseMoney(x),null,x);a.equal(C.parseMoney('-5',{negative:true}),-500);});
+test('даты',()=>{a.equal(C.monthDays('2028-02'),29);a.equal(C.addMonths('2026-12',1),'2027-01');a.equal(C.weekStart('2026-12-27'),'2026-12-21');a.equal(C.validDate('2026-02-30'),false);});
+test('баланс и стартовый остаток',()=>{const o=[i('1','2026-12-01',100000),e('2','2026-12-02',2550),e('3','2026-11-01',999)];
+  a.equal(C.balanceAt(o,{cents:5000,date:'2026-12-01'},'2026-12-31'),102450);a.equal(C.balanceAt(o,null,'2026-12-31'),96451);});
+test('сравнение за те же дни',()=>{a.deepEqual(C.prevRange('2026-12-01','2026-12-31','month','2026-12-23'),{from:'2026-11-01',to:'2026-11-23',partial:true});
+  a.equal(C.prevRange('2027-03-01','2027-03-31','month','2027-03-30').to,'2027-02-28');});
+test('мало данных — нет выводов о привычках',()=>{const t=C.insights([e('1','2026-12-02',500)],'2026-12-01','2026-12-31','month',C.EXP_CATS,'2026-12-23').join(' ');
+  a.match(t,/хотя бы 5/);a.doesNotMatch(t,/Самая затратная|крупных|выросли/);});
+test('регулярный доход без дублей',()=>{const r=[{id:'r',day:31,from:'2026-10-01',active:true,cents:1,name:'x'}];
+  a.deepEqual(C.pending(r,[],'2026-12-23').map(x=>x.date),['2026-10-31','2026-11-30']);
+  a.equal(C.pending(r,[{id:'rec_r_2026-10'}],'2026-12-23').length,1);});
+test('CSV',()=>{const s=C.csv([e('1','2026-12-02',1205,'food','=2+2;"a"')],C.EXP_CATS);a.match(s,/"'=2\+2;""a"""/);a.match(s,/;12,05;/);});
